@@ -1,14 +1,14 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.integrate import solve_ivp
-from scipy import fftpack
-
-import numpy as np
-import matplotlib.pyplot as plt
-from scipy.integrate import solve_ivp
 from numpy.fft import rfft, rfftfreq
+import control as ct
+
 
 def eqn(t, variables, q,f,omega):
+    """
+    The Equation of motion for a force damped pendulum.
+    """
     [theta, theta_dot] = variables
 
     theta_ddot = (f * np.cos(omega*t)) - (q * theta_dot) - np.sin(theta)
@@ -26,7 +26,7 @@ def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, nsteps):
     sol = solve_ivp(eqn, (0, t_end), [theta_0, theta_dot_0], t_eval=t, args=params)
     return sol.y[0], sol.y[1], sol.t
 
-def plot_results(theta, theta_dot, t):
+def plot_results(theta, theta_dot, t, cartesian=False):
     def _convert_to_cartesian(theta, theta_dot):
         # Convert spherical coordinates to Cartesian coordinates
         x = np.cos(theta)
@@ -46,6 +46,7 @@ def plot_results(theta, theta_dot, t):
     peak_freq = freq[np.argmax(np.abs(fft_theta_dot))]
     print(peak_freq)
 
+    #Coordinates over time plot
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
     ax1.plot( t, theta, color='green')
     ax1.set_ylabel(r'Angular Displacement, $\theta$')
@@ -58,25 +59,19 @@ def plot_results(theta, theta_dot, t):
     plt.xlabel('Time (s)')
     plt.show()
 
+    # Coordinates in phase space
     plt.figure(figsize=(10, 8))
     plt.title('Coordinates in Phase Space')
+    plt.scatter(theta[0], theta_dot[0], color='green', s=100, label='Start')
+    plt.scatter(theta[-1], theta_dot[-1], color='red', s=100, label='End')
     plt.plot(theta, theta_dot, color='blue')
     plt.ylabel('Angular Velocity')
     plt.xlabel('Angular Displacement')
+    plt.legend()
     plt.grid()
     plt.show()
 
-    # plt.figure(figsize=(10, 8))
-    # plt.title('Frequency Spectrum of Angular Velocity')
-    # plt.stem(freq, np.abs(fft_theta_dot), label = r'$\dot{\theta}$ fft')  # using plt.stem
-    # plt.stem(freq, np.abs(fft_theta), label = r'$\theta$ fft')  # using plt.stem
-    # plt.xlabel('Frequency (Hz)')
-    # plt.ylabel('Amplitude')
-    # plt.legend()
-    # # plt.xlim(0, 0.206)
-    # plt.grid()
-    # plt.show()
-
+    # Spectral frequnecies of coordinites (FFT)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
     ax1.stem(freq, np.abs(fft_theta))
     ax1.set_ylabel(r'Angular Displacement, $\theta$')
@@ -87,6 +82,67 @@ def plot_results(theta, theta_dot, t):
     plt.title('Spectrum of Coordinates')
     plt.tight_layout()
     plt.xlabel('Frequency (Hz)')
+    plt.show()
+
+    if cartesian:
+        x, y, vx, vy = _convert_to_cartesian(theta, theta_dot)
+
+        # Simulation of pendulum
+        plt.figure(figsize=(10, 8))
+        plt.plot(x, y, color='blue')
+        plt.plot(x[0], y[0], color='green', marker='o', markersize=10, label='Start')
+        plt.plot(x[-1], y[-1], color='red', marker='o', markersize=10, label='End')
+        plt.title('Pendulum Cartesian Coordinates')
+        plt.ylabel('y Coordinate')
+        plt.xlabel('x Coordinate')
+        plt.grid()
+        plt.legend()
+        plt.show()
+
+        # Cartesian phase space plots
+        plt.figure(figsize=(10, 8))
+        plt.title('Cartesian Coordinates in Phase Space')
+        plt.scatter(x[0], vx[0], color='green', s=20, label='Start')
+        plt.scatter(x[-1], vx[-1], color='red', s=20, label='End')
+        plt.plot(x, vx, color='blue')
+        plt.ylabel('vx Coordinate')
+        plt.xlabel('x Coordinate')
+        plt.legend()
+        plt.grid()
+        plt.show()
+
+        plt.figure(figsize=(10, 8))
+        plt.title('Cartesian Coordinates in Phase Space')
+        plt.scatter(y[0], vy[0], color='green', s=0.9, label='Start')
+        plt.scatter(y[-1], vy[-1], color='red', s=0.9, label='End')
+        plt.plot(y, vy, color='blue')
+        plt.ylabel('vy Coordinate')
+        plt.xlabel('y Coordinate')
+        plt.legend()
+        plt.grid()
+        plt.show()
+
+
+    return
+
+def generate_phase_plane_plot(chaotic = True):
+
+    def sys_update(t, theta, dtheta, params):
+        q, f, omega = params['q'], params['F'], params['omega']
+        return (f * np.cos(omega * t)) - (q * dtheta) - np.sin(theta)
+
+    if chaotic:
+        F = 1.2
+    else:
+        F = 0.2
+
+    params = {'q': 1/2, 'F': F, 'omega': 2/3}  # q, f, omega
+    sys = ct.nlsys(sys_update , states=2, inputs=1)
+
+    axis_limits = [-3,3,-3,3]
+    ct.phase_plane_plot(sys, axis_limits, params = params, title='')
+    plt.xlabel(r'Angular displacement, $\theta$')
+    plt.ylabel(r'Angular velocity, $\dot{\theta}$')
     plt.show()
 
     return
@@ -117,7 +173,7 @@ def chaotic_motion(theta_0=0.2, theta_dot_0=0, view_plot = False):
     omega = 2 / 3
 
     nsteps = 120000
-    t_end = 2400
+    t_end = 100
 
     theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, nsteps=nsteps)
 
@@ -142,7 +198,6 @@ if __name__ == "__main__":
     diff_theta_chao = np.abs(theta_chao - ptheta_chao)
     diff_theta_dot_chao = np.abs(theta_dot_chao - ptheta_dot_chao)
 
-
     plt.figure(figsize=(8, 6))
     plt.title('Regular motion - Difference in perturbed and unperturbed')
     plt.plot(t, diff_theta_reg, color='orange', label='angular displacement')
@@ -162,3 +217,8 @@ if __name__ == "__main__":
     plt.grid()
     plt.legend()
     plt.show()
+
+    # Create flow diagrams of the phase space
+    generate_phase_plane_plot(chaotic=True)
+    generate_phase_plane_plot(chaotic=False)
+
