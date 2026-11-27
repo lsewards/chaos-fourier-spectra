@@ -26,7 +26,7 @@ def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, nsteps):
     sol = solve_ivp(eqn, (0, t_end), [theta_0, theta_dot_0], t_eval=t, args=params)
     return sol.y[0], sol.y[1], sol.t
 
-def plot_results(theta, theta_dot, t, cartesian=False):
+def plot_results(theta, theta_dot, t, fs, cartesian=False):
     def _convert_to_cartesian(theta, theta_dot):
         # Convert spherical coordinates to Cartesian coordinates
         x = np.cos(theta)
@@ -36,15 +36,18 @@ def plot_results(theta, theta_dot, t, cartesian=False):
         vx = np.cos(theta_dot)
         return x, y, vx, vy
 
-    # Compute the FFT of theta and theta_dot
-    fft_theta_dot = rfft(theta_dot)
-    fft_theta = rfft(theta)
+    # Compute the real FFT magnitudes of theta and theta_dot
+    fft_theta_dot = abs(rfft(theta_dot))  # Remove mean to avoid DC component
+    fft_theta = abs(rfft(theta))  # Remove mean to avoid DC component
 
     # Compute the corresponding frequencies
-    freq = rfftfreq(len(theta_dot))
+    freq = rfftfreq(len(theta_dot), 1/fs)  # Assuming a sampling rate of fs Hz and duration of 100 seconds
 
-    peak_freq = freq[np.argmax(np.abs(fft_theta_dot))]
-    print(peak_freq)
+    # Find the peak frequency in the FFT of theta_dot
+    peak_freq_theta_dot = freq[np.argmax(fft_theta_dot)]
+    peak_freq_theta = freq[np.argmax(fft_theta)]
+    print("Peak frequency in theta FFT:", peak_freq_theta)
+    print("Peak frequency in theta_dot FFT:", peak_freq_theta_dot)
 
     #Coordinates over time plot
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
@@ -73,14 +76,22 @@ def plot_results(theta, theta_dot, t, cartesian=False):
 
     # Spectral frequnecies of coordinites (FFT)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
-    ax1.stem(freq, np.abs(fft_theta))
+
+    # theta spectrum
+    ax1.plot(freq, np.log(fft_theta))
     ax1.set_ylabel(r'Angular Displacement, $\theta$')
+    ax1.set_yscale('log')
     ax1.grid()
-    ax2.stem(freq, np.abs(fft_theta_dot))
+
+    # theta_dot spectrum
+    ax2.plot(freq, np.log(fft_theta_dot))
     ax2.set_ylabel(r'Angular Velocity, $\dot{\theta}$')
+    ax2.set_yscale('log')
     ax2.grid()
+
     plt.title('Spectrum of Coordinates')
     plt.tight_layout()
+    plt.xlim(0, 1)
     plt.xlabel('Frequency (Hz)')
     plt.show()
 
@@ -160,8 +171,10 @@ def regular_motion(theta_0=0.2, theta_dot_0=0, view_plot = False):
 
     theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, nsteps=nsteps)
 
+
     if view_plot == True:
-        plot_results(theta, theta_dot, t)
+        fs = nsteps / t_end  # Sampling frequency
+        plot_results(theta, theta_dot, t, fs)
 
     return theta, theta_dot, t
 
@@ -178,7 +191,8 @@ def chaotic_motion(theta_0=0.2, theta_dot_0=0, view_plot = False):
     theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, nsteps=nsteps)
 
     if view_plot == True:
-        plot_results(theta, theta_dot, t)
+        fs = nsteps / t_end  # Sampling frequency
+        plot_results(theta, theta_dot, t, fs)
 
     return theta, theta_dot, t
 
