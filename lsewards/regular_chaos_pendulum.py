@@ -37,8 +37,8 @@ def plot_results(theta, theta_dot, t, fs, cartesian=False):
         return x, y, vx, vy
 
     # Compute the real FFT magnitudes of theta and theta_dot
-    fft_theta_dot = abs(rfft(theta_dot))  # Remove mean to avoid DC component
-    fft_theta = abs(rfft(theta))  # Remove mean to avoid DC component
+    fft_theta_dot = abs(rfft(theta_dot))
+    fft_theta = abs(rfft(theta))
 
     # Compute the corresponding frequencies
     freq = rfftfreq(len(theta_dot), 1/fs)  # Assuming a sampling rate of fs Hz and duration of 100 seconds
