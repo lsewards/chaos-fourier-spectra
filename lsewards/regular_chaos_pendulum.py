@@ -51,15 +51,17 @@ def plot_results(theta, theta_dot, t, fs, cartesian=False):
 
     #Coordinates over time plot
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
+
     ax1.plot( t, theta, color='green')
     ax1.set_ylabel(r'Angular Displacement, $\theta$')
     ax1.grid()
+
     ax2.plot( t, theta_dot, color='orange')
     ax2.set_ylabel(r'Angular Velocity, $\dot{\theta}$')
     ax2.grid()
-    plt.title('Coordinates vs Time')
-    plt.tight_layout()
+
     plt.xlabel('Time (s)')
+    plt.tight_layout()
     plt.show()
 
     # Coordinates in phase space
@@ -78,21 +80,20 @@ def plot_results(theta, theta_dot, t, fs, cartesian=False):
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
 
     # theta spectrum
-    ax1.plot(freq, np.log(fft_theta))
-    ax1.set_ylabel(r'Angular Displacement, $\theta$')
+    ax1.plot(freq, fft_theta, color='green')
+    ax1.set_ylabel(r'FFT of $\theta (t)$')
     ax1.set_yscale('log')
     ax1.grid()
 
     # theta_dot spectrum
-    ax2.plot(freq, np.log(fft_theta_dot))
-    ax2.set_ylabel(r'Angular Velocity, $\dot{\theta}$')
+    ax2.plot(freq, fft_theta_dot, color='orange')
+    ax2.set_ylabel(r'FFT of $\dot{\theta} (t)$')
     ax2.set_yscale('log')
     ax2.grid()
 
-    plt.title('Spectrum of Coordinates')
-    plt.tight_layout()
     plt.xlim(0, 1)
     plt.xlabel('Frequency (Hz)')
+    plt.tight_layout()
     plt.show()
 
     if cartesian:
@@ -145,7 +146,7 @@ def generate_phase_plane_plot(chaotic = True):
     if chaotic:
         F = 1.2
     else:
-        F = 0.2
+        F = 0.5
 
     params = {'q': 1/2, 'F': F, 'omega': 2/3}  # q, f, omega
     sys = ct.nlsys(sys_update , states=2, inputs=1)
@@ -161,7 +162,7 @@ def generate_phase_plane_plot(chaotic = True):
 def regular_motion(theta_0=0.2, theta_dot_0=0, view_plot = False):
     # regular  motion
     #constants
-    F = 0.2
+    F = 0.5
     omega = 2 / 3
     q = 1 / 2
 
