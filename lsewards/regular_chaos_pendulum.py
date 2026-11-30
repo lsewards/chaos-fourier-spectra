@@ -47,6 +47,9 @@ def plot_coordinates_time_series(theta, theta_dot, t):
 
 def plot_phase_space(theta, theta_dot, F, phase_plane_plot=False):
     def _generate_phase_plane_plot(F):
+        '''
+        EXPERIMENTAL: Generate a phase plane plot using the control library's phase_plane_plot function.
+        '''
         def sys_update(t, theta, dtheta, params):
             q, f, omega = params['q'], params['F'], params['omega']
             return (f * np.cos(omega * t)) - (q * dtheta) - np.sin(theta)
