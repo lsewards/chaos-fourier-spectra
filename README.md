@@ -3,6 +3,7 @@
 Research question: Can regular and chaotic motion be distinguished through their time series, phase-space trajectories and frequency spectra?
 
 The aim of this project is to investigate the transition between regular and chaotic dynamics in a nonlinear driven oscillator. Consider a driven, damped pendulum described by the dimensionless equation of motion:
+
 $$
 \ddot{\theta} + q\dot{\theta} +\sin{\theta} = F\cos{\Omega t}
 $$
