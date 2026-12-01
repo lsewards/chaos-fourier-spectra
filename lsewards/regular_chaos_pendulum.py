@@ -58,7 +58,9 @@ def plot_phase_space(theta, theta_dot, F, phase_plane_plot=False):
         sys = ct.nlsys(sys_update, states=2, inputs=1)
 
         axis_limits = [-3, 3, -3, 3]
-        ct.phase_plane_plot(sys, axis_limits, params=params, title='')
+        ct.phase_plane_plot(sys, axis_limits, params=params, title='',
+                            plot_streamlines=True, plot_vectorfield=True,
+                            plot_equilpoints=True, plot_separatrices=False)
         plt.xlabel(r'Angular displacement, $\theta$')
         plt.ylabel(r'Angular velocity, $\dot{\theta}$')
         plt.show()
@@ -114,8 +116,10 @@ def plot_power_spectrum(theta, theta_dot, fs):
     plt.show()
 
 
-def run_case(F, theta_0 = 0.2, theta_dot_0 = 0, view_plot = False):
+
+def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
     # constants
+
     q = 1/2
     omega = 2 / 3
 
@@ -124,24 +128,36 @@ def run_case(F, theta_0 = 0.2, theta_dot_0 = 0, view_plot = False):
 
     theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, nsteps=nsteps)
 
+    # discard initla instabilities (burn-in)
+    if burn_in:
+        burn_in_steps = int(nsteps * 0.205)
+
+        theta = theta[burn_in_steps:]
+        theta_dot = theta_dot[burn_in_steps:]
+        t = t[burn_in_steps:]
+
     if view_plot:
         fs = nsteps / t_end  # Sampling frequency
         plot_coordinates_time_series(theta, theta_dot, t)
-        plot_phase_space(theta, theta_dot, F, phase_plane_plot=True)
+        plot_phase_space(theta, theta_dot, F, phase_plane_plot=False)
         plot_power_spectrum(theta, theta_dot, fs)
 
     return theta, theta_dot, t
 
 
-def perturbation_analysis(F_chaotic = 1.2, F_regular = 0.5):
+
+
+def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001):
 
     # unperturbed cases
-    theta_reg , theta_dot_reg, t  = run_case(F_regular, theta_0=0.2, theta_dot_0=0)
-    theta_chao, theta_dot_chao, _ = run_case(F_chaotic, theta_0=0.2, theta_dot_0=0)
+    theta_reg , theta_dot_reg, t  = run_case(F_regular, theta_0, theta_dot_0, burn_in=True)
+    theta_chao, theta_dot_chao, _ = run_case(F_chaotic, theta_0, theta_dot_0, burn_in=True)
 
     # perturbed cases
-    ptheta_reg, ptheta_dot_reg, p_t =  run_case(F_regular, theta_0=0.2001, theta_dot_0=0)
-    ptheta_chao, ptheta_dot_chao, _  = run_case(F_chaotic, theta_0=0.2001, theta_dot_0=0)
+    petheta_0 = theta_0 + perturbation
+
+    ptheta_reg, ptheta_dot_reg, p_t =  run_case(F_regular, petheta_0, theta_dot_0, burn_in=True)
+    ptheta_chao, ptheta_dot_chao, _  = run_case(F_chaotic, petheta_0, theta_dot_0, burn_in=True)
 
     # Compute the differences between perturbed and unperturbed solutions for both cases
     diff_theta_reg = np.abs(theta_reg - ptheta_reg)
@@ -174,11 +190,14 @@ def perturbation_analysis(F_chaotic = 1.2, F_regular = 0.5):
 
 if __name__ == "__main__":
 
+    theta_0 = 0.2
+    theta_dot_0 = 0
+
     F_chaotic = 1.2
     F_regular = 0.5
 
     # Regular and chaotic cases
-    run_case(F_regular, view_plot=True)
-    run_case(F_chaotic, view_plot=True)
+    run_case(F_regular, theta_0, theta_dot_0, view_plot=True, burn_in=True)
+    run_case(F_chaotic, theta_0, theta_dot_0, view_plot=True, burn_in=True)
 
-    perturbation_analysis(F_chaotic, F_regular)
+    perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001)
