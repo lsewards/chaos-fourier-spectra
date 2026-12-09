@@ -28,15 +28,27 @@ def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, nsteps):
     return sol.y[0], sol.y[1], sol.t
 
 
-def plot_coordinates_time_series(theta, theta_dot, t):
+def plot_coordinates_time_series(sol1, label1 = "label1", sol2 = None, label2 = "label2"):
+
+    theta1, theta_dot1, t1 = sol1
+    if sol2 is not None:
+        theta2, theta_dot2, t2 = sol2
+
     # Coordinates over time plot
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
 
-    ax1.plot( t, theta, color='green')
+    ax1.plot( t1, theta1, color='green', label=label1)
+    if sol2 is not None:
+        ax1.plot( t2, theta2, color='blue', label=label2)
+        ax1.legend()
     ax1.set_ylabel(r'Angular Displacement, $\theta$')
     ax1.grid()
 
-    ax2.plot( t, theta_dot, color='orange')
+
+    ax2.plot(t1, theta_dot1, color='orange', label=label1)
+    if sol2 is not None:
+        ax2.plot(t2, theta_dot2, color='purple', label=label2)
+        ax2.legend()
     ax2.set_ylabel(r'Angular Velocity, $\dot{\theta}$')
     ax2.grid()
 
@@ -45,7 +57,7 @@ def plot_coordinates_time_series(theta, theta_dot, t):
     plt.show()
 
 
-def plot_phase_space(theta, theta_dot, F, phase_plane_plot=False):
+def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=None, phase_plane_plot=False):
     def _generate_phase_plane_plot(F):
         '''
         EXPERIMENTAL: Generate a phase plane plot using the control library's phase_plane_plot function.
@@ -66,14 +78,24 @@ def plot_phase_space(theta, theta_dot, F, phase_plane_plot=False):
         plt.show()
 
     if phase_plane_plot:
-        _generate_phase_plane_plot(F)
+        _generate_phase_plane_plot(F1)
+        if sol2 is not None and F2 is not None:
+            _generate_phase_plane_plot(F2)
+
+    theta1, theta_dot1, t1 = sol1
+    if sol2 is not None:
+        theta2, theta_dot2, t2 = sol2
 
     # Coordinates in phase space
     plt.figure(figsize=(10, 8))
     plt.title('Coordinates in Phase Space')
-    plt.scatter(theta[0], theta_dot[0], color='green', s=100, label='Start')
-    plt.scatter(theta[-1], theta_dot[-1], color='red', s=100, label='End')
-    plt.plot(theta, theta_dot, color='blue')
+    plt.scatter(theta1[0], theta_dot1[0], color='green', s=100, label='Start')
+    plt.scatter(theta1[-1], theta_dot1[-1], color='red', s=100, label='End')
+    plt.plot(theta1, theta_dot1, color='orange', label=label1)
+    if sol2 is not None:
+        plt.scatter(theta2[0], theta_dot2[0], color='green', s=100)
+        plt.scatter(theta2[-1], theta_dot2[-1], color='red', s=100)
+        plt.plot(theta2, theta_dot2, color='blue', label=label2)
     plt.ylabel('Angular Velocity')
     plt.xlabel('Angular Displacement')
     plt.legend()
@@ -81,31 +103,50 @@ def plot_phase_space(theta, theta_dot, F, phase_plane_plot=False):
     plt.show()
 
 
-def plot_power_spectrum(theta, theta_dot, fs):
+def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "label2", fs2 = None):
+
+    theta, theta_dot, t = sol1
+
     # Compute the real FFT magnitudes of theta and theta_dot
     fft_theta_dot = abs(rfft(theta_dot))
     fft_theta = abs(rfft(theta))
 
     # Compute the corresponding frequencies
-    freq = rfftfreq(len(theta_dot), 1/fs)  # Assuming a sampling rate of fs Hz and duration of 100 seconds
+    freq = rfftfreq(len(theta_dot), 1/fs1)
 
     # Find the peak frequency in the FFT of theta_dot
-    peak_freq_theta_dot = freq[np.argmax(fft_theta_dot)]
-    peak_freq_theta = freq[np.argmax(fft_theta)]
-    print("Peak frequency in theta FFT:", peak_freq_theta)
-    print("Peak frequency in theta_dot FFT:", peak_freq_theta_dot)
+    print(f"Peak frequency for {label1}")
+    print(f"theta FFT: {freq[np.argmax(fft_theta)]}")
+    print(f"theta_dot FFT: {freq[np.argmax(fft_theta_dot)]}")
+
+    if sol2 is not None:
+        theta2, theta_dot2, t2 = sol2
+
+        fft_theta_dot2 = abs(rfft(theta_dot2))
+        fft_theta2 = abs(rfft(theta2))
+
+        freq2 = rfftfreq(len(theta_dot2), 1 / fs2)
+        print(f"Peak frequency for {label2}")
+        print(f"theta FFT: {freq2[np.argmax(fft_theta2)]}")
+        print(f"theta_dot FFT: {freq2[np.argmax(fft_theta_dot2)]}")
 
     # Spectral frequnecies of coordinites (FFT)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
 
     # theta spectrum
     ax1.plot(freq, fft_theta, color='green')
+    if sol2 is not None:
+        ax1.plot(freq2, fft_theta2, color='blue')
+        ax1.legend([label1, label2])
     ax1.set_ylabel(r'FFT of $\theta (t)$')
     ax1.set_yscale('log')
     ax1.grid()
 
     # theta_dot spectrum
     ax2.plot(freq, fft_theta_dot, color='orange')
+    if sol2 is not None:
+        ax2.plot(freq2, fft_theta_dot2, color='purple')
+        ax2.legend([label1, label2])
     ax2.set_ylabel(r'FFT of $\dot{\theta} (t)$')
     ax2.set_yscale('log')
     ax2.grid()
@@ -114,7 +155,6 @@ def plot_power_spectrum(theta, theta_dot, fs):
     plt.xlabel('Frequency (Hz)')
     plt.tight_layout()
     plt.show()
-
 
 
 def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
@@ -136,41 +176,42 @@ def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
         theta_dot = theta_dot[burn_in_steps:]
         t = t[burn_in_steps:]
 
+    # Repack the solution into a single object for plotting
+    fs = nsteps / t_end  # Sampling frequency
+    sol = [theta, theta_dot, t]
+
     if view_plot:
-        fs = nsteps / t_end  # Sampling frequency
-        plot_coordinates_time_series(theta, theta_dot, t)
-        plot_phase_space(theta, theta_dot, F, phase_plane_plot=False)
-        plot_power_spectrum(theta, theta_dot, fs)
+        plot_coordinates_time_series(sol)
+        plot_phase_space(sol, F, phase_plane_plot=False)
+        plot_power_spectrum(sol, fs)
 
-    return theta, theta_dot, t
-
+    return sol, fs
 
 
-
-def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001):
-
-    # unperturbed cases
-    theta_reg , theta_dot_reg, t  = run_case(F_regular, theta_0, theta_dot_0, burn_in=True)
-    theta_chao, theta_dot_chao, _ = run_case(F_chaotic, theta_0, theta_dot_0, burn_in=True)
+def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001, burn_in=True):
 
     # perturbed cases
     petheta_0 = theta_0 + perturbation
 
-    ptheta_reg, ptheta_dot_reg, p_t =  run_case(F_regular, petheta_0, theta_dot_0, burn_in=True)
-    ptheta_chao, ptheta_dot_chao, _  = run_case(F_chaotic, petheta_0, theta_dot_0, burn_in=True)
+    sol_pert_reg, _ =  run_case(F_regular, petheta_0, theta_dot_0, burn_in=burn_in)
+    sol_pert_chao, _ = run_case(F_chaotic, petheta_0, theta_dot_0, burn_in=burn_in)
+
+    # unperturbed cases
+    sol_reg, _ = run_case(F_regular, theta_0, theta_dot_0, burn_in=burn_in)
+    sol_chao, _ = run_case(F_chaotic, theta_0, theta_dot_0, burn_in=burn_in)
 
     # Compute the differences between perturbed and unperturbed solutions for both cases
-    diff_theta_reg = np.abs(theta_reg - ptheta_reg)
-    diff_theta_dot_reg = np.abs(theta_dot_reg - ptheta_dot_reg)
+    diff_theta_reg = np.abs(sol_reg[0] - sol_pert_reg[0])
+    diff_theta_dot_reg = np.abs(sol_reg[1] - sol_pert_reg[1])
 
-    diff_theta_chao = np.abs(theta_chao - ptheta_chao)
-    diff_theta_dot_chao = np.abs(theta_dot_chao - ptheta_dot_chao)
+    diff_theta_chao = np.abs(sol_chao[0] - sol_pert_chao[0])
+    diff_theta_dot_chao = np.abs(sol_chao[1] - sol_pert_chao[1])
 
     # Plot the differences for both cases
     plt.figure(figsize=(8, 6))
     plt.title('Regular motion - Difference in perturbed and unperturbed')
-    plt.plot(t, diff_theta_reg, color='orange', label='angular displacement')
-    plt.plot(t, diff_theta_dot_reg, color='blue', label='angular velocity')
+    plt.plot(sol_reg[2], diff_theta_reg, color='green', label='angular displacement')
+    plt.plot(sol_reg[2], diff_theta_dot_reg, color='orange', label='angular velocity')
     plt.xlabel('Time (s)')
     plt.ylabel(r'$sol_{unperturbed} - sol_{perturbed}$')
     plt.grid()
@@ -179,8 +220,8 @@ def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbati
 
     plt.figure(figsize=(8, 6))
     plt.title('Chaotic motion - Difference in perturbed and unperturbed')
-    plt.plot(t, diff_theta_chao, color='orange', label='angular displacement')
-    plt.plot(t, diff_theta_dot_chao, color='blue', label='angular velocity')
+    plt.plot(sol_chao[2], diff_theta_chao, color='blue', label='angular displacement')
+    plt.plot(sol_chao[2], diff_theta_dot_chao, color='purple', label='angular velocity')
     plt.xlabel('Time (s)')
     plt.ylabel(r'$sol_{unperturbed} - sol_{perturbed}$')
     plt.grid()
@@ -197,7 +238,14 @@ if __name__ == "__main__":
     F_regular = 0.5
 
     # Regular and chaotic cases
-    run_case(F_regular, theta_0, theta_dot_0, view_plot=True, burn_in=True)
-    run_case(F_chaotic, theta_0, theta_dot_0, view_plot=True, burn_in=True)
+    sol_chao, fs_chao = run_case(F_chaotic, theta_0, theta_dot_0, view_plot=False, burn_in=True)
+    sol_reg, fs_reg = run_case(F_regular, theta_0, theta_dot_0, view_plot=False, burn_in=True)
 
-    perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001)
+    # Overlapping plots of regular and chaotic cases
+    plot_coordinates_time_series(sol_reg,"Regular", sol2=sol_chao, label2="Chaotic")
+    plot_phase_space(sol_reg, F_regular, label1="Regular", sol2=sol_chao, F2=F_chaotic, label2="Chaotic", phase_plane_plot=False)
+    plot_power_spectrum(sol_reg, fs1=fs_reg, label1="Regular", sol2=sol_chao, label2="Chaotic", fs2=fs_chao)
+
+
+    perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001, burn_in=True)
+    #perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001, burn_in=False)
