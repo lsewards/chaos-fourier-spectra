@@ -54,6 +54,7 @@ def plot_coordinates_time_series(sol1, label1 = "label1", sol2 = None, label2 = 
 
     plt.xlabel('Time (s)')
     plt.tight_layout()
+    plt.savefig('coordinates_time_series.png', dpi=300)
     plt.show()
 
 
@@ -100,6 +101,7 @@ def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=Non
     plt.xlabel('Angular Displacement')
     plt.legend()
     plt.grid()
+    plt.savefig('phase_space.png', dpi=300)
     plt.show()
 
 
@@ -154,6 +156,7 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
     plt.xlim(0, 1)
     plt.xlabel('Frequency (Hz)')
     plt.tight_layout()
+    plt.savefig('power_spectrum.png', dpi=300)
     plt.show()
 
 
@@ -216,7 +219,9 @@ def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbati
     plt.ylabel(r'$sol_{unperturbed} - sol_{perturbed}$')
     plt.grid()
     plt.legend()
+    plt.savefig('regular_motion_difference.png', dpi=300)
     plt.show()
+
 
     plt.figure(figsize=(8, 6))
     plt.title('Chaotic motion - Difference in perturbed and unperturbed')
@@ -226,6 +231,7 @@ def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbati
     plt.ylabel(r'$sol_{unperturbed} - sol_{perturbed}$')
     plt.grid()
     plt.legend()
+    plt.savefig('chaotic_motion_difference.png', dpi=300)
     plt.show()
 
 
