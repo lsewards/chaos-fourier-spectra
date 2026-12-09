@@ -16,14 +16,14 @@ def eqn(t, variables, q,f,omega):
     return [theta_dot, theta_ddot]
 
 
-def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, nsteps):
+def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, dt):
     """
     Run a simulation of the damped pendulum.
 
     Return: theta, theta_dot, t
     """
     params = (q, F, omega)
-    t = np.linspace(0, t_end, nsteps)
+    t = np.linspace(0, t_end, int(t_end / dt))
     sol = solve_ivp(eqn, (0, t_end), [theta_0, theta_dot_0], t_eval=t, args=params)
     return sol.y[0], sol.y[1], sol.t
 
@@ -88,8 +88,7 @@ def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=Non
         theta2, theta_dot2, t2 = sol2
 
     # Coordinates in phase space
-    plt.figure(figsize=(10, 8))
-    plt.title('Coordinates in Phase Space')
+    plt.figure(figsize=(7, 5))
     plt.scatter(theta1[0], theta_dot1[0], color='green', s=100, label='Start')
     plt.scatter(theta1[-1], theta_dot1[-1], color='red', s=100, label='End')
     plt.plot(theta1, theta_dot1, color='orange', label=label1)
@@ -101,6 +100,7 @@ def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=Non
     plt.xlabel('Angular Displacement')
     plt.legend()
     plt.grid()
+    plt.tight_layout()
     plt.savefig('phase_space.png', dpi=300)
     plt.show()
 
@@ -166,21 +166,21 @@ def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
     q = 1/2
     omega = 2 / 3
 
-    nsteps = 120000
-    t_end = 100
+    dt = 1e-3
+    t_end = 200
 
-    theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, nsteps=nsteps)
+    theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, dt=dt)
 
     # discard initla instabilities (burn-in)
     if burn_in:
-        burn_in_steps = int(nsteps * 0.205)
+        burn_in_steps = int(len(theta) * 0.205)
 
         theta = theta[burn_in_steps:]
         theta_dot = theta_dot[burn_in_steps:]
         t = t[burn_in_steps:]
 
     # Repack the solution into a single object for plotting
-    fs = nsteps / t_end  # Sampling frequency
+    fs = 1 / dt # Sampling frequency
     sol = [theta, theta_dot, t]
 
     if view_plot:
@@ -205,33 +205,30 @@ def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbati
 
     # Compute the differences between perturbed and unperturbed solutions for both cases
     diff_theta_reg = np.abs(sol_reg[0] - sol_pert_reg[0])
-    diff_theta_dot_reg = np.abs(sol_reg[1] - sol_pert_reg[1])
+    diff_dtheta_reg = np.abs(sol_reg[1] - sol_pert_reg[1])
 
     diff_theta_chao = np.abs(sol_chao[0] - sol_pert_chao[0])
-    diff_theta_dot_chao = np.abs(sol_chao[1] - sol_pert_chao[1])
+    diff_dtheta_chao = np.abs(sol_chao[1] - sol_pert_chao[1])
 
-    # Plot the differences for both cases
-    plt.figure(figsize=(8, 6))
-    plt.title('Regular motion - Difference in perturbed and unperturbed')
-    plt.plot(sol_reg[2], diff_theta_reg, color='green', label='angular displacement')
-    plt.plot(sol_reg[2], diff_theta_dot_reg, color='orange', label='angular velocity')
-    plt.xlabel('Time (s)')
-    plt.ylabel(r'$sol_{unperturbed} - sol_{perturbed}$')
-    plt.grid()
-    plt.legend()
-    plt.savefig('regular_motion_difference.png', dpi=300)
-    plt.show()
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
 
+    # regular difference
+    ax1.plot( sol_reg[2], diff_theta_reg, color='green', label=r'$\theta$')
+    ax1.plot( sol_reg[2], diff_dtheta_reg, color='orange', label=r'$\dot{\theta}$')
+    ax1.set_ylabel('Regular diff')
+    ax1.legend()
+    ax1.grid()
 
-    plt.figure(figsize=(8, 6))
-    plt.title('Chaotic motion - Difference in perturbed and unperturbed')
-    plt.plot(sol_chao[2], diff_theta_chao, color='blue', label='angular displacement')
-    plt.plot(sol_chao[2], diff_theta_dot_chao, color='purple', label='angular velocity')
-    plt.xlabel('Time (s)')
-    plt.ylabel(r'$sol_{unperturbed} - sol_{perturbed}$')
-    plt.grid()
-    plt.legend()
-    plt.savefig('chaotic_motion_difference.png', dpi=300)
+    # chaotic difference
+    ax2.plot( sol_chao[2], diff_theta_chao, color='blue', label=r'$\theta$')
+    ax2.plot( sol_chao[2], diff_dtheta_chao, color='purple', label=r'$\dot{\theta}$')
+    ax2.set_ylabel('Chaotic diff')
+    ax2.legend()
+    ax2.grid()
+
+    plt.xlabel('time (s)')
+    plt.tight_layout()
+    plt.savefig('perturbation_analysis.png', dpi=300)
     plt.show()
 
 
@@ -251,7 +248,6 @@ if __name__ == "__main__":
     plot_coordinates_time_series(sol_reg,"Regular", sol2=sol_chao, label2="Chaotic")
     plot_phase_space(sol_reg, F_regular, label1="Regular", sol2=sol_chao, F2=F_chaotic, label2="Chaotic", phase_plane_plot=False)
     plot_power_spectrum(sol_reg, fs1=fs_reg, label1="Regular", sol2=sol_chao, label2="Chaotic", fs2=fs_chao)
-
 
     perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001, burn_in=True)
     #perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbation=0.0001, burn_in=False)
