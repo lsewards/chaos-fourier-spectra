@@ -22,9 +22,17 @@ def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, dt):
 
     Return: theta, theta_dot, t
     """
+    if t_end <= 0:
+        raise ValueError("t_end must be positive")
+    if dt <= 0:
+        raise ValueError("dt must be positive")
+
     params = (q, F, omega)
-    t = np.linspace(0, t_end, int(t_end / dt))
+    num_samples = int(round(t_end / dt)) + 1
+    t = np.linspace(0, t_end, num_samples)
     sol = solve_ivp(eqn, (0, t_end), [theta_0, theta_dot_0], t_eval=t, args=params)
+    if not sol.success:
+        raise RuntimeError(f"Pendulum simulation failed: {sol.message}")
     return sol.y[0], sol.y[1], sol.t
 
 
@@ -63,14 +71,15 @@ def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=Non
         '''
         EXPERIMENTAL: Generate a phase plane plot using the control library's phase_plane_plot function.
         '''
-        def sys_update(t, x, params):
+        def sys_update(t, x, u, params):
             q, f, omega = params['q'], params['F'], params['omega']
-            return (f * np.cos(omega * t)) - (q * x[1]) - np.sin(x[0])
+            ddtheta = (f * np.cos(omega * t)) - (q * x[1]) - np.sin(x[0])
+            return np.array([x[1], ddtheta])
 
         params = {'q': 1 / 2, 'F': F, 'omega': 2 / 3}  # q, f, omega
-        sys = ct.nlsys(sys_update, states=2, inputs=1)
+        sys = ct.nlsys(sys_update, states=2, inputs=0, outputs=2)
 
-        axis_limits = [-7, 7, -7, 7]
+        axis_limits = [-3, 3, -3, 3]
         ct.phase_plane_plot(sys, axis_limits, params=params, title='',
                             plot_streamlines=False, plot_vectorfield=True,
                             plot_equilpoints=True, plot_separatrices=False)
@@ -78,14 +87,14 @@ def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=Non
         plt.ylabel(r'Angular velocity, $\dot{\theta}$')
         plt.show()
 
+    theta1, theta_dot1, t1 = sol1
+    if sol2 is not None:
+        theta2, theta_dot2, t2 = sol2
+
     if phase_plane_plot:
         _generate_phase_plane_plot(F1)
         if sol2 is not None and F2 is not None:
             _generate_phase_plane_plot(F2)
-
-    theta1, theta_dot1, t1 = sol1
-    if sol2 is not None:
-        theta2, theta_dot2, t2 = sol2
 
     # Coordinates in phase space
     plt.figure(figsize=(7, 5))
@@ -121,6 +130,7 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
     print(f"theta FFT: {freq[np.argmax(fft_theta)]}")
     print(f"theta_dot FFT: {freq[np.argmax(fft_theta_dot)]}")
 
+    # Repeates the same for the second solution if provided
     if sol2 is not None:
         theta2, theta_dot2, t2 = sol2
 
@@ -132,7 +142,7 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
         print(f"theta FFT: {freq2[np.argmax(fft_theta2)]}")
         print(f"theta_dot FFT: {freq2[np.argmax(fft_theta_dot2)]}")
 
-    # Spectral frequnecies of coordinites (FFT)
+    # Spectral frequencies of coordinates (FFT)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 5), sharex=True)
 
     # theta spectrum
@@ -162,16 +172,17 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
 
 def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
     # constants
-
-    q = 1/2
-    omega = 2 / 3
+    q = 1/2 # Damping coefficient
+    omega = 2 / 3 # Driving frequency
 
     dt = 1e-3
     t_end = 200
 
+    fs = 1 / dt  # Sampling frequency
+
     theta, theta_dot, t = run_simulation(theta_0, theta_dot_0, F, omega, q, t_end=t_end, dt=dt)
 
-    # discard initla instabilities (burn-in)
+    # discard initial instabilities (burn-in)
     if burn_in:
         burn_in_steps = int(len(theta) * 0.205)
 
@@ -179,8 +190,7 @@ def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
         theta_dot = theta_dot[burn_in_steps:]
         t = t[burn_in_steps:]
 
-    # Repack the solution into a single object for plotting
-    fs = 1 / dt # Sampling frequency
+    # Repack the solution into a single variable for plotting
     sol = [theta, theta_dot, t]
 
     if view_plot:
@@ -233,9 +243,11 @@ def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbati
 
 if __name__ == "__main__":
 
+    # Initial conditions
     theta_0 = 0.2
     theta_dot_0 = 0
 
+    # Driving force amplitudes for chaotic and regular cases
     F_chaotic = 1.2
     F_regular = 0.5
 
