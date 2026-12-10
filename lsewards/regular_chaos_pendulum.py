@@ -52,7 +52,7 @@ def plot_coordinates_time_series(sol1, label1 = "label1", sol2 = None, label2 = 
     ax2.set_ylabel(r'Angular Velocity, $\dot{\theta}$')
     ax2.grid()
 
-    plt.xlabel('Time (s)')
+    plt.xlabel('Time')
     plt.tight_layout()
     plt.savefig('coordinates_time_series.png', dpi=300)
     plt.show()
@@ -63,16 +63,16 @@ def plot_phase_space(sol1, F1, label1 = "label1", sol2=None, F2=None, label2=Non
         '''
         EXPERIMENTAL: Generate a phase plane plot using the control library's phase_plane_plot function.
         '''
-        def sys_update(t, theta, dtheta, params):
+        def sys_update(t, x, params):
             q, f, omega = params['q'], params['F'], params['omega']
-            return (f * np.cos(omega * t)) - (q * dtheta) - np.sin(theta)
+            return (f * np.cos(omega * t)) - (q * x[1]) - np.sin(x[0])
 
         params = {'q': 1 / 2, 'F': F, 'omega': 2 / 3}  # q, f, omega
         sys = ct.nlsys(sys_update, states=2, inputs=1)
 
-        axis_limits = [-3, 3, -3, 3]
+        axis_limits = [-7, 7, -7, 7]
         ct.phase_plane_plot(sys, axis_limits, params=params, title='',
-                            plot_streamlines=True, plot_vectorfield=True,
+                            plot_streamlines=False, plot_vectorfield=True,
                             plot_equilpoints=True, plot_separatrices=False)
         plt.xlabel(r'Angular displacement, $\theta$')
         plt.ylabel(r'Angular velocity, $\dot{\theta}$')
@@ -154,7 +154,7 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
     ax2.grid()
 
     plt.xlim(0, 1)
-    plt.xlabel('Frequency (Hz)')
+    plt.xlabel('Frequency')
     plt.tight_layout()
     plt.savefig('power_spectrum.png', dpi=300)
     plt.show()
@@ -187,7 +187,6 @@ def run_case(F, theta_0, theta_dot_0, burn_in = False, view_plot = False):
         plot_coordinates_time_series(sol)
         plot_phase_space(sol, F, phase_plane_plot=False)
         plot_power_spectrum(sol, fs)
-
     return sol, fs
 
 
@@ -226,7 +225,7 @@ def perturbation_analysis(F_chaotic, F_regular, theta_0, theta_dot_0, perturbati
     ax2.legend()
     ax2.grid()
 
-    plt.xlabel('time (s)')
+    plt.xlabel('Time')
     plt.tight_layout()
     plt.savefig('perturbation_analysis.png', dpi=300)
     plt.show()
