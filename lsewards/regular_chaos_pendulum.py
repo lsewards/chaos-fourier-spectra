@@ -28,9 +28,13 @@ def run_simulation( theta_0, theta_dot_0, F, omega, q, t_end, dt):
         raise ValueError("dt must be positive")
 
     params = (q, F, omega)
+    y0 = [theta_0, theta_dot_0]
+
     num_samples = int(round(t_end / dt)) + 1
     t = np.linspace(0, t_end, num_samples)
-    sol = solve_ivp(eqn, (0, t_end), [theta_0, theta_dot_0], t_eval=t, args=params)
+
+    sol = solve_ivp(eqn, (0, t_end), y0, t_eval=t, args=params)
+
     if not sol.success:
         raise RuntimeError(f"Pendulum simulation failed: {sol.message}")
     return sol.y[0], sol.y[1], sol.t
@@ -119,8 +123,8 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
     theta, theta_dot, t = sol1
 
     # Compute the real FFT magnitudes of theta and theta_dot
-    fft_theta_dot = abs(rfft(theta_dot))
-    fft_theta = abs(rfft(theta))
+    fft_theta = abs(rfft(theta - np.mean(theta)))  # Subtract mean to remove DC component
+    fft_theta_dot = abs(rfft(theta_dot - np.mean(theta_dot)))  # Subtract mean to remove DC component
 
     # Compute the corresponding frequencies
     freq = rfftfreq(len(theta_dot), 1/fs1)
@@ -134,8 +138,8 @@ def plot_power_spectrum(sol1, fs1, label1 = "label1", sol2 = None, label2 = "lab
     if sol2 is not None:
         theta2, theta_dot2, t2 = sol2
 
-        fft_theta_dot2 = abs(rfft(theta_dot2))
-        fft_theta2 = abs(rfft(theta2))
+        fft_theta2 = abs(rfft(theta2 - np.mean(theta2)))  # Subtract mean to remove DC component
+        fft_theta_dot2 = abs(rfft(theta_dot2 - np.mean(theta_dot2)))  # Subtract mean to remove DC component
 
         freq2 = rfftfreq(len(theta_dot2), 1 / fs2)
         print(f"Peak frequency for {label2}")
@@ -254,6 +258,8 @@ if __name__ == "__main__":
     # Regular and chaotic cases
     sol_chao, fs_chao = run_case(F_chaotic, theta_0, theta_dot_0, view_plot=False, burn_in=True)
     sol_reg, fs_reg = run_case(F_regular, theta_0, theta_dot_0, view_plot=False, burn_in=True)
+
+    print(f"Regular: {1/fs_reg}, Chaotic: {1/fs_chao}")
 
     # Overlapping plots of regular and chaotic cases
     plot_coordinates_time_series(sol_reg,"Regular", sol2=sol_chao, label2="Chaotic")
